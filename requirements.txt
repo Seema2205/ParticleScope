@@ -1,5 +1,5 @@
 streamlit>=1.38
-opencv-python-headless>=4.10
+opencv-python-headless>=4.10,<5
 numpy>=1.26
 pandas>=2.2
 plotly>=5.24

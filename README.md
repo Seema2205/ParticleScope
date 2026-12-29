@@ -24,8 +24,6 @@ ParticleScope analyzes microscope and optical images with OpenCV. It detects par
 Python 3.10 or newer is recommended.
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 streamlit run app.py
 ```
@@ -46,6 +44,12 @@ YOLOv8 support is optional. Install it when you want to use a trusted segmentati
 ```powershell
 python -m pip install -r requirements-yolo.txt
 ```
+
+### YOLO weights
+
+There is no trained weights file in this repository. The YOLO option needs a `.pt` segmentation model trained to recognize the particles in your images. Train one with labelled particle images using the [Ultralytics segmentation guide](https://docs.ultralytics.com/tasks/segment/), or use a compatible model supplied by your lab. Then choose **YOLOv8-seg** in the app and upload that `.pt` file. Generic COCO weights usually do not recognize microscope particles. Model weights are not committed because they can be large and should match the dataset being analyzed.
+
+The histogram and cumulative distribution are interactive Plotly charts: hover for values, drag to zoom, and use the chart toolbar to pan or reset the view. You can choose which curve to show and adjust histogram bins in the sidebar.
 
 ## Calibration
 

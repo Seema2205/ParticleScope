@@ -37,6 +37,9 @@ st.markdown(
     <style>
     .block-container {padding-top: 2rem; max-width: 1400px;}
     [data-testid="stMetric"] {background: #101d2b; border: 1px solid #23364b; padding: 1rem; border-radius: 12px;}
+    div[data-testid="stRadio"] div[role="radiogroup"] {gap: 0.4rem;}
+    div[data-testid="stRadio"] div[role="radiogroup"] label {border: 1px solid #23364b; border-radius: 0.65rem; padding: 0.35rem 0.6rem; background: #101d2b;}
+    div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {border-color: #56c8f0; background: #172b3d;}
     </style>
     """,
     unsafe_allow_html=True,
@@ -46,14 +49,14 @@ st.caption("Computer vision for particle counting, sizing, and size distribution
 
 with st.sidebar:
     st.header("Analysis settings")
-    input_kind = st.radio("Input", ["Image", "Video"])
+    input_kind = st.radio("Input", ["Image", "Video"], horizontal=True)
     if input_kind == "Video":
         frame_interval = st.slider("Seconds between sampled frames", 0.25, 10.0, 1.0, 0.25)
         max_video_frames = st.slider("Maximum frames to analyze", 1, 120, 30)
     else:
         frame_interval = 1.0
         max_video_frames = 30
-    method = st.radio("Segmentation", ["Watershed", "Contours", "YOLOv8-seg"])
+    method = st.radio("Segmentation", ["Watershed", "Contours", "YOLOv8-seg"], horizontal=True)
     if method == "YOLOv8-seg":
         yolo_weights = st.file_uploader("Trusted YOLOv8-seg weights (.pt)", type=["pt"], help="Use weights trained to recognize your particle types.")
         confidence = st.slider("Detection confidence", 0.05, 0.95, 0.25, 0.05)
@@ -61,8 +64,8 @@ with st.sidebar:
     else:
         yolo_weights = None
         confidence = 0.25
-        threshold_mode = st.selectbox("Threshold", ["Otsu (automatic)", "Manual"])
-        threshold = st.slider("Manual threshold", 0, 255, 120, disabled=threshold_mode != "Manual")
+        threshold_mode = st.selectbox("Threshold mode", ["Automatic (Otsu)", "Manual cutoff"])
+        threshold = st.slider("Manual cutoff value", 0, 255, 120, disabled=threshold_mode != "Manual cutoff")
         dark_foreground = st.toggle("Particles are darker than the background", value=True)
         morphology_kernel_size = st.select_slider("Cleanup kernel size", options=[3, 5, 7], value=3)
         morphology_iterations = st.slider("Noise cleanup iterations", 0, 3, 1)
@@ -90,6 +93,8 @@ with st.sidebar:
     scale = microns_per_pixel if use_calibration else 1.0
     unit = "µm" if use_calibration else "px"
     st.caption("Turn on calibration to show physical dimensions; otherwise the app reports pixels.")
+    distribution_view = st.selectbox("Particle size graph", ["Both curves", "Histogram only", "Cumulative only"])
+    histogram_bins = st.slider("Histogram bins", 5, 80, 24)
 
 if input_kind == "Image":
     uploaded = st.file_uploader(
@@ -114,7 +119,7 @@ with st.spinner("Segmenting particles…"):
                 model = load_yolo_model(yolo_weights.getvalue())
                 analyze_frame = lambda frame: analyze_yolo_image(frame, model, confidence=confidence, min_area=float(min_area))
             else:
-                threshold_value = None if threshold_mode.startswith("Otsu") else threshold
+                threshold_value = None if threshold_mode.startswith("Automatic") else threshold
                 analyze_frame = lambda frame: analyze_image(
                     frame,
                     method=method.lower(),
@@ -156,7 +161,7 @@ with st.spinner("Segmenting particles…"):
                 analyze_frame = lambda frame: analyze_yolo_image(frame, model, confidence=confidence, min_area=float(min_area))
                 threshold_note = f"confidence {confidence:.2f}"
             else:
-                threshold_value = None if threshold_mode.startswith("Otsu") else threshold
+                threshold_value = None if threshold_mode.startswith("Automatic") else threshold
                 analyze_frame = lambda frame: analyze_image(
                     frame,
                     method=method.lower(),
@@ -198,7 +203,7 @@ else:
     if method == "YOLOv8-seg":
         particles["confidence_threshold"] = confidence
     else:
-        particles["threshold_mode"] = "Otsu automatic" if threshold_mode.startswith("Otsu") else "Manual"
+        particles["threshold_mode"] = "Otsu automatic" if threshold_mode.startswith("Automatic") else "Manual"
         particles["dark_foreground"] = dark_foreground
         particles["morphology_kernel_size"] = morphology_kernel_size
         particles["morphology_iterations"] = morphology_iterations
@@ -274,14 +279,17 @@ with left:
 with right:
     st.subheader("Particle size distribution")
     if len(particles):
-        fig = px.histogram(particles, x="equivalent_diameter", nbins=24, labels={"equivalent_diameter": f"Equivalent diameter ({unit})", "count": "Particles"}, opacity=0.85)
-        fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), showlegend=False, bargap=0.08)
-        st.plotly_chart(fig, use_container_width=True)
-        sizes = np.sort(particles["equivalent_diameter"].to_numpy())
-        cumulative = np.arange(1, len(sizes) + 1) / len(sizes) * 100
-        cdf = px.line(x=sizes, y=cumulative, labels={"x": f"Equivalent diameter ({unit})", "y": "Cumulative particles (%)"})
-        cdf.update_layout(margin=dict(l=10, r=10, t=10, b=10))
-        st.plotly_chart(cdf, use_container_width=True)
+        if distribution_view in {"Both curves", "Histogram only"}:
+            fig = px.histogram(particles, x="equivalent_diameter", nbins=histogram_bins, labels={"equivalent_diameter": f"Equivalent diameter ({unit})", "count": "Particles"}, opacity=0.85)
+            fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), showlegend=False, bargap=0.08, hovermode="x unified")
+            st.plotly_chart(fig, use_container_width=True)
+        if distribution_view in {"Both curves", "Cumulative only"}:
+            sizes = np.sort(particles["equivalent_diameter"].to_numpy())
+            cumulative = np.arange(1, len(sizes) + 1) / len(sizes) * 100
+            cdf = px.line(x=sizes, y=cumulative, labels={"x": f"Equivalent diameter ({unit})", "y": "Cumulative particles (%)"})
+            cdf.update_traces(mode="lines+markers", hovertemplate=f"Diameter: %{{x:.2f}} {unit}<br>Cumulative: %{{y:.1f}}%<extra></extra>")
+            cdf.update_layout(margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified")
+            st.plotly_chart(cdf, use_container_width=True)
     else:
         st.write("Distribution appears when particles are detected.")
 
