@@ -2,6 +2,10 @@
 
 ParticleScope analyzes microscope and optical images with OpenCV. It detects particles using contours or watershed segmentation, measures their size, and displays a particle size distribution.
 
+## Live app
+
+Open [ParticleScope on Streamlit Community Cloud](https://particlescope-dpcpuldftjszb7y9pa7esq.streamlit.app/).
+
 ## Features
 
 - Upload one or several images and adjust threshold and minimum particle area.
