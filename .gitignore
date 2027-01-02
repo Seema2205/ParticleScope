@@ -8,4 +8,6 @@ venv/
 *.avi
 *.tif
 *.tiff
+datasets/
+runs/
 .DS_Store

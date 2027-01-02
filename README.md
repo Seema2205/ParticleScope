@@ -36,6 +36,18 @@ streamlit run app.py
 
 The repository includes `weights/yolov8x-seg.pt` from the [Ultralytics YOLOv8 release assets](https://github.com/ultralytics/assets/releases/tag/v8.3.0), stored with Git LFS. The official `yolov8x.pt` is a detection model; the segmentation counterpart is `yolov8x-seg.pt`, which returns the object masks this analyzer measures. YOLOv8's public pretrained models use COCO classes, so they can demonstrate the mask workflow on familiar objects but are not trained to recognize microscope particles. For particle measurements, upload or train weights for the particle types in your images. See the [Ultralytics segmentation guide](https://docs.ultralytics.com/tasks/segment/) and [YOLOv8 model list](https://docs.ultralytics.com/models/yolov8/).
 
+### Fine-tune YOLO for particles
+
+For a particle-focused model, start with a labeled dataset that matches your images. [MiNa](https://github.com/naviiidz/MiNa-dataset) contains SEM micro- and nanoplastic particles and provides YOLO segmentation labels; its dataset is licensed CC BY 4.0. Download the dataset from the [MiNa Zenodo record](https://doi.org/10.5281/zenodo.23627019), follow its preparation instructions, and use a dataset YAML that points to YOLO-format instance polygon labels.
+
+Fine-tune from a smaller segmentation checkpoint (the first run downloads it if needed):
+
+```powershell
+python scripts/train_yolo.py --data path/to/particles.yaml --weights yolov8s-seg.pt --epochs 50 --imgsz 640
+```
+
+The script saves training output under `runs/segment/particles/` and validates the best checkpoint. Review the validation metrics and masks on held-out images before using it for measurements. In ParticleScope, choose **YOLOv8-seg** and upload `runs/segment/particles/weights/best.pt`. Keep the bundled COCO checkpoint as the general-object demo unless a particle-trained model has been evaluated for the image type you plan to analyze. Cite the dataset and follow its license when sharing derived weights or results.
+
 The histogram and cumulative distribution are interactive Plotly charts: hover for values, drag to zoom, and use the chart toolbar to pan or reset the view. You can choose which curve to show and adjust histogram bins in the sidebar.
 
 ## Calibration
