@@ -34,12 +34,6 @@ streamlit run app.py
 
 ## YOLOv8 segmentation
 
-Install the optional YOLO dependency when you want to use the segmentation model:
-
-```powershell
-python -m pip install -r requirements-yolo.txt
-```
-
 The repository includes `weights/yolov8x-seg.pt` from the [Ultralytics YOLOv8 release assets](https://github.com/ultralytics/assets/releases/tag/v8.3.0), stored with Git LFS. The official `yolov8x.pt` is a detection model; the segmentation counterpart is `yolov8x-seg.pt`, which returns the object masks this analyzer measures. YOLOv8's public pretrained models use COCO classes, so they can demonstrate the mask workflow on familiar objects but are not trained to recognize microscope particles. For particle measurements, upload or train weights for the particle types in your images. See the [Ultralytics segmentation guide](https://docs.ultralytics.com/tasks/segment/) and [YOLOv8 model list](https://docs.ultralytics.com/models/yolov8/).
 
 The histogram and cumulative distribution are interactive Plotly charts: hover for values, drag to zoom, and use the chart toolbar to pan or reset the view. You can choose which curve to show and adjust histogram bins in the sidebar.

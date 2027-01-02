@@ -182,7 +182,7 @@ with st.spinner("Segmenting particles…"):
             frame_summary = pd.DataFrame()
             detection_label = "Particle detections" if len(named_images) > 1 else "Particles"
     except ImportError:
-        st.error("YOLO support is optional. Install it with: python -m pip install -r requirements-yolo.txt")
+        st.error("YOLO support is missing from this environment. Install the project dependencies with: python -m pip install -r requirements.txt")
         st.stop()
     except Exception as exc:
         st.error(f"Could not run segmentation: {exc}")
