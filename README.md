@@ -10,7 +10,7 @@ Open [ParticleScope on Streamlit Community Cloud](https://particlescope-dpcpuldf
 
 - Upload one or several images and adjust threshold and minimum particle area.
 - Upload a video and sample frames at a chosen interval.
-- Choose contours, watershed, or YOLOv8-seg with particle-trained weights.
+- Choose contours or watershed, or try the bundled YOLOv8-seg demo model and upload custom particle-trained weights.
 - Tune thresholding, noise cleanup, and watershed splitting.
 - View a numbered segmentation overlay.
 - Download the overlay as a PNG image.
@@ -32,26 +32,15 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Deploy to Streamlit Community Cloud
+## YOLOv8 segmentation
 
-1. Push this project to a GitHub repository.
-2. Open [Streamlit Community Cloud](https://share.streamlit.io/) and sign in with GitHub.
-3. Create an app and select this repository, the `main` branch, and `app.py` as the entry point.
-4. Deploy the app. Community Cloud installs the packages listed in `requirements.txt`.
-
-The standard deployment supports the OpenCV contour and watershed methods. YOLOv8 is optional and needs compatible particle-trained weights; the weights file is not included in this repository. To use YOLO in a cloud deployment, configure the deployment to install the packages in `requirements-yolo.txt` and provide the model weights through a suitable private or hosted storage setup.
-
-The app's visual theme is set in `.streamlit/config.toml` and applies locally and in Community Cloud.
-
-YOLOv8 support is optional. Install it when you want to use a trusted segmentation model:
+Install the optional YOLO dependency when you want to use the segmentation model:
 
 ```powershell
 python -m pip install -r requirements-yolo.txt
 ```
 
-### YOLO weights
-
-There is no trained weights file in this repository. The YOLO option needs a `.pt` segmentation model trained to recognize the particles in your images. Train one with labelled particle images using the [Ultralytics segmentation guide](https://docs.ultralytics.com/tasks/segment/), or use a compatible model supplied by your lab. Then choose **YOLOv8-seg** in the app and upload that `.pt` file. Generic COCO weights usually do not recognize microscope particles. Model weights are not committed because they can be large and should match the dataset being analyzed.
+The repository includes `weights/yolov8x-seg.pt` from the [Ultralytics YOLOv8 release assets](https://github.com/ultralytics/assets/releases/tag/v8.3.0), stored with Git LFS. The official `yolov8x.pt` is a detection model; the segmentation counterpart is `yolov8x-seg.pt`, which returns the object masks this analyzer measures. YOLOv8's public pretrained models use COCO classes, so they can demonstrate the mask workflow on familiar objects but are not trained to recognize microscope particles. For particle measurements, upload or train weights for the particle types in your images. See the [Ultralytics segmentation guide](https://docs.ultralytics.com/tasks/segment/) and [YOLOv8 model list](https://docs.ultralytics.com/models/yolov8/).
 
 The histogram and cumulative distribution are interactive Plotly charts: hover for values, drag to zoom, and use the chart toolbar to pan or reset the view. You can choose which curve to show and adjust histogram bins in the sidebar.
 
@@ -61,4 +50,4 @@ Set **Microns per pixel** to the known distance in microns divided by its measur
 
 ## Limitations
 
-Watershed may over-split or miss touching particles, so check the overlay and adjust the threshold. YOLOv8 needs weights trained for the particles you want to measure; generic weights may not detect microscope samples. Video detections are counted per sampled frame; particles are not tracked between frames. Some video codecs may not open in OpenCV; H.264 MP4 is recommended.
+Watershed may over-split or miss touching particles, so check the overlay and adjust the threshold. Generic COCO YOLO weights may not detect microscope particles. Video detections are counted per sampled frame; particles are not tracked between frames. Some video codecs may not open in OpenCV; H.264 MP4 is recommended. The project statement's 2-minute demo video is not included in this repository yet.

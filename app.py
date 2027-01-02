@@ -4,6 +4,7 @@ import io
 import os
 import tempfile
 import zipfile
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -19,8 +20,14 @@ st.set_page_config(page_title="ParticleScope", layout="wide")
 
 
 @st.cache_resource(show_spinner=False)
-def load_yolo_model(weights: bytes):
+def load_yolo_model(weights: bytes | None = None):
     from ultralytics import YOLO
+
+    if weights is None:
+        model_path = Path(__file__).resolve().parent / "weights" / "yolov8x-seg.pt"
+        if not model_path.is_file():
+            raise FileNotFoundError(f"Bundled demo weights were not found: {model_path}")
+        return YOLO(str(model_path))
 
     temp_path = None
     try:
@@ -58,9 +65,9 @@ with st.sidebar:
         max_video_frames = 30
     method = st.radio("Segmentation", ["Watershed", "Contours", "YOLOv8-seg"], horizontal=True)
     if method == "YOLOv8-seg":
-        yolo_weights = st.file_uploader("Trusted YOLOv8-seg weights (.pt)", type=["pt"], help="Use weights trained to recognize your particle types.")
+        yolo_weights = st.file_uploader("Optional custom YOLOv8-seg weights (.pt)", type=["pt"], help="Upload weights trained to recognize your particle types. Leave empty to use the bundled COCO demo model.")
         confidence = st.slider("Detection confidence", 0.05, 0.95, 0.25, 0.05)
-        st.caption("A general COCO model may not recognize microscope particles. Use particle-trained weights.")
+        st.caption("Using the bundled YOLOv8x-seg COCO demo model." if yolo_weights is None else "Using your uploaded model. Particle-trained weights are recommended for measurements.")
     else:
         yolo_weights = None
         confidence = 0.25
@@ -113,10 +120,7 @@ with st.spinner("Segmenting particles…"):
     try:
         if input_kind == "Video":
             if method == "YOLOv8-seg":
-                if yolo_weights is None:
-                    st.warning("Upload trusted YOLOv8-seg weights trained for your particles to use this mode.")
-                    st.stop()
-                model = load_yolo_model(yolo_weights.getvalue())
+                model = load_yolo_model(yolo_weights.getvalue() if yolo_weights is not None else None)
                 analyze_frame = lambda frame: analyze_yolo_image(frame, model, confidence=confidence, min_area=float(min_area))
             else:
                 threshold_value = None if threshold_mode.startswith("Automatic") else threshold
@@ -154,10 +158,7 @@ with st.spinner("Segmenting particles…"):
                 st.error(f"Could not read an uploaded image: {exc}")
                 st.stop()
             if method == "YOLOv8-seg":
-                if yolo_weights is None:
-                    st.warning("Upload trusted YOLOv8-seg weights trained for your particles to use this mode.")
-                    st.stop()
-                model = load_yolo_model(yolo_weights.getvalue())
+                model = load_yolo_model(yolo_weights.getvalue() if yolo_weights is not None else None)
                 analyze_frame = lambda frame: analyze_yolo_image(frame, model, confidence=confidence, min_area=float(min_area))
                 threshold_note = f"confidence {confidence:.2f}"
             else:
